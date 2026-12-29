@@ -1,5 +1,8 @@
 .env
 .DS_Store
-node_modules/
 __pycache__/
 .venv/
+# browser profile holds the Facebook session: never commit
+.profile/
+# collected data and screenshots
+data/
