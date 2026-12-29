@@ -3,19 +3,116 @@
 Finds people complaining about a competitor's product in online groups and
 turns each complaint into a lead.
 
-## Pipeline
+## How it works
 
-1. **Listen**: read posts and comments in the groups where a competitor's
-   customers talk.
-2. **Score**: label each post, and keep the ones that name a missing feature or
-   a reason to switch.
-3. **Enrich**: find the poster's business, email and phone.
-4. **Build**: make a demo of the requested feature on the seller's own product.
-5. **Reach out**: send a message that cites the post and links the demo.
+One product is deployed per customer. The customer is a software company (the
+seller) with a named competitor whose users gather in online groups.
 
-## Status
+```
+   SOURCES                         where a competitor's customers talk
+   ├─ Facebook Marketplace         [built: proof of concept only]
+   ├─ Facebook groups              [planned: needs login + membership]
+   └─ Reddit · X · review sites    [planned: no login needed]
+            │
+            ▼
+   1 READER ── a real Chrome with its own profile (.profile/)
+            │   scrolls slowly, saves text + one screenshot per scroll
+            ▼
+   2 STORE ─── every post and comment once, by id (SQLite)
+            │
+            ▼
+   3 SCORER ── a cheap model labels each post:
+            │   competitor named? missing feature? reason to switch? score 0-10
+            ▼
+   4 ENRICHER ─ poster's name -> business, site, email, phone
+            │
+            ├──────────────────────────┐
+            ▼                          ▼
+   5 DEMO BUILDER                6 MESSAGE DRAFTER
+     an agent builds the asked-    cites the post, links the demo
+     for feature on the seller's   (or goes without one)
+     own code, records a video
+            └────────────┬─────────────┘
+                         ▼
+   7 REVIEW QUEUE ── a person approves, edits or drops each message
+                         │
+                         ▼
+   8 SENDER ── email first; Facebook and LinkedIn messages sent by hand
+                         │
+                         ▼
+   9 LEDGER ── replies, booked calls, leads delivered, what is owed
+```
 
-Proof of concept for step 1, on Facebook Marketplace: `poc/marketplace.py`
+## Features
+
+| # | Feature | What it does | Needs | Status |
+|---|---|---|---|---|
+| 1a | Marketplace reader | Reads listing cards from a search | Chrome | Built, logged out only |
+| 1b | Login session | Log in by hand once, session kept on disk | a Facebook account | Built, never run |
+| 1c | Group reader | Reads posts and comments in a group | 1b, group membership | Not built |
+| 1d | Screenshot reader | A vision model reads the screenshot when the page layout changes | 1a or 1c | Not built |
+| 1e | Other sources | Reddit, X, review sites | none | Not built |
+| 2 | Store | Keeps each post once, with when it was seen | 1 | Not built (files only) |
+| 3 | Scorer | Labels and scores posts | 2 | Not built |
+| 4 | Enricher | Finds the poster's business and contact details | 3, an enrichment service | Not built |
+| 5 | Demo builder | Builds the requested feature and a video of it | 3, the seller's code base | Not built |
+| 6 | Message drafter | Writes the outreach message | 3, 4 (5 optional) | Not built |
+| 7 | Review queue | A person approves each message | 6 | Not built |
+| 8 | Sender | Sends approved email | 7 | Not built |
+| 9 | Ledger | Tracks replies and leads delivered, for per-lead billing | 8 | Not built |
+| 10 | Always-on runner | Keeps the reader going on a spare machine | 1, 2 | Not built |
+
+### What depends on what
+
+```
+ 1a Marketplace reader ─┐
+ 1b Login ── 1c Group reader ─┼─► 2 Store ─► 3 Scorer ─┬─► 4 Enricher ─┐
+ 1e Other sources ────────────┘        ▲                │               ├─► 6 Drafter ─► 7 Review ─► 8 Sender ─► 9 Ledger
+ 1d Screenshot reader (fallback for 1a, 1c)             └─► 5 Demo ─────┘
+ 10 Runner (keeps 1 and 2 going)
+```
+
+The shortest path to something a customer can use is 1e or 1c, then 2, 3, 6
+and 7: scored complaints with a drafted message, sent by hand. The enricher,
+the demo builder and the ledger each add value on top and none of them blocks
+that first version.
+
+## Limits
+
+What the proof of concept showed:
+
+- Logged out, a Marketplace search stops at about 44 listings; a login wall
+  with no close button covers the page after two scrolls.
+- Marketplace listings are things for sale, not complaints. The proof of
+  concept shows the reading method works; it does not produce a single lead.
+- The reader finds listings by the page's link pattern. When Facebook changes
+  its pages, it breaks until fixed. That is what the screenshot reader is for.
+
+What is known before building:
+
+- Facebook's terms forbid automated collection, logged in or out. The account
+  used can be disabled, and accounts sharing a machine can be disabled
+  together. Use an account nobody depends on.
+- A group can only be read by a member. Private groups need an admin to let
+  the account in, and many competitor groups are run by the competitor.
+- Most groups ban soliciting. A message that cites someone's post in a private
+  group can read as surveillance; this is why a person reviews every message.
+- Automated Facebook messages are the fastest way to lose the account, so the
+  sender covers email only.
+- The demo builder needs the seller's code base and design system. It is
+  set-up work per customer, not something that ships once.
+- Enrichment starts from a Facebook display name. How often that resolves to
+  the right business is unknown.
+- The reader needs a machine that stays awake with Chrome open.
+- Cold email falls under CAN-SPAM (real sender, postal address, opt-out), and
+  contact details of people are personal data.
+
+Not measured yet: complaints per group per week, how many score as real leads,
+match rate of the enricher, reply rate, and what a seller will pay per lead.
+
+## Running the proof of concept
+
+The reader, on Facebook Marketplace: `poc/marketplace.py`
 drives the installed Google Chrome through Playwright and saves the listings it
 sees.
 
