@@ -48,8 +48,8 @@ seller) with a named competitor whose users gather in online groups.
 | # | Feature | What it does | Needs | Status |
 |---|---|---|---|---|
 | 1a | Marketplace reader | Reads listing cards from a search | Chrome | Built, logged out only |
-| 1b | Login session | Log in by hand once, session kept on disk | a Facebook account | Built, never run |
-| 1c | Group reader | Reads posts and comments in a group | 1b, group membership | Not built |
+| 1b | Login session | Log in by hand once, session kept on disk | a Facebook account | Built; this profile has no session yet |
+| 1c | Group reader | Reads posts and comments in a group | 1b, group membership | `poc/groups.py` written, not yet run; method proven by hand (below) |
 | 1d | Screenshot reader | A vision model reads the screenshot when the page layout changes | 1a or 1c | Not built |
 | 1e | Other sources | Reddit, X, review sites | none | Not built |
 | 2 | Store | Keeps each post once, with when it was seen | 1 | Not built (files only) |
@@ -109,6 +109,23 @@ What is known before building:
 
 Not measured yet: complaints per group per week, how many score as real leads,
 match rate of the enricher, reply rate, and what a seller will pay per lead.
+
+## First group read, 2026-12-30
+
+One seller's case, by hand: competitors ServiceTitan, Housecall Pro and Jobber.
+Read through a logged-in Chrome, from the rendered page, without joining
+anything and without sending anything.
+
+- Searching the three names finds their user groups. The large ones are all
+  private (11K to 36K members); the public ones are small (under 1K).
+- One public Housecall Pro group, six scrolls: 21 posts with their visible
+  comments. Scored by hand: 9 complaints or signs of switching, 8 how-to
+  questions, 4 vendors. Three of the nine ask for a feature that could be
+  built as a demo.
+- Other vendors already reply in those comments.
+
+Not shown yet: `poc/groups.py` running in its own profile, a model doing the
+scoring, enrichment, and any private group.
 
 ## Running the proof of concept
 
